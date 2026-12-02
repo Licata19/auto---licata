@@ -138,26 +138,32 @@ function renderAdmin(){const list=$('adminList');list.innerHTML='';if(!vehicles.
 let previewUrls=[];
 let selectedPhotoFiles=[];
 let editingPhotos=[];
+function photoPreviewSource(photo){
+ if(typeof photo==='string') return photo;
+ if(photo&&typeof photo==='object') return photo.url||photo.publicUrl||photo.public_url||photo.src||photo.path||'';
+ return '';
+}
 function updatePhotoPreview(){
  previewUrls.forEach(u=>URL.revokeObjectURL(u));previewUrls=[];
  const input=$('vPhotos'),box=$('photoPreview'),status=$('photoStatus');
  box.innerHTML='';
- box.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:12px 0 16px;width:100%;';
+ box.style.cssText='display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,112px))!important;gap:12px!important;margin:12px 0 16px!important;width:100%!important;overflow:visible!important;';
  const files=[...selectedPhotoFiles],remaining=Math.max(0,10-editingPhotos.length-files.length);
  status.textContent=t(`${editingPhotos.length} photo(s) conservée(s) ; ${files.length} nouvelle(s) ajoutée(s) ; ${remaining} emplacement(s) disponible(s).`,`${editingPhotos.length} foto conservate; ${files.length} nuove aggiunte; ${remaining} posti disponibili.`);
  function addThumb(src,label,onRemove){
-  const card=document.createElement('div');card.style.cssText='position:relative!important;min-width:0;border:1px solid var(--gold);border-radius:6px;padding:5px;background:#10151d;overflow:visible;';
-  const img=document.createElement('img');img.src=src;img.alt=label;img.loading='lazy';img.style.cssText='display:block;width:100%;height:78px;object-fit:cover;border-radius:4px;background:#252b35;';
-  img.onerror=()=>{img.style.display='none';const fallback=document.createElement('div');fallback.textContent=t('Aperçu indisponible','Anteprima non disponibile');fallback.style.cssText='height:78px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#e3c995;background:#252b35;border-radius:4px;padding:4px;';card.insertBefore(fallback,card.firstChild)};
-  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title=t('Retirer cette photo','Rimuovi questa foto');remove.setAttribute('aria-label',remove.title);remove.style.cssText='display:flex!important;align-items:center;justify-content:center;position:absolute;top:4px;right:4px;z-index:20;width:30px;height:30px;min-width:30px;padding:0;margin:0;border:2px solid #fff;border-radius:50%;background:#d62828;color:#fff;font-family:Arial,sans-serif;font-weight:700;font-size:23px;line-height:26px;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.75);opacity:1;visibility:visible;';remove.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();onRemove()});
-  const caption=document.createElement('div');caption.textContent=label;caption.style.cssText='font-size:11px;color:var(--gold2);text-align:center;padding:5px 1px 1px;overflow-wrap:anywhere;';
-  card.append(img,remove,caption);box.appendChild(card);
+  const card=document.createElement('div');card.style.cssText='position:relative!important;display:flex!important;flex-direction:column!important;gap:5px!important;width:112px!important;min-width:112px!important;padding:5px!important;border:1px solid var(--gold)!important;border-radius:6px!important;background:#10151d!important;overflow:visible!important;';
+  const img=document.createElement('img');img.src=src;img.alt=label;img.loading='eager';img.style.cssText='display:block!important;width:100px!important;height:76px!important;object-fit:cover!important;border-radius:4px!important;background:#252b35!important;';
+  img.onerror=()=>{img.style.display='none';const fallback=document.createElement('div');fallback.textContent=t('Aperçu indisponible','Anteprima non disponibile');fallback.style.cssText='width:100px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#e3c995;background:#252b35;border-radius:4px;padding:4px;';card.insertBefore(fallback,card.firstChild)};
+  const caption=document.createElement('div');caption.textContent=label;caption.style.cssText='font-size:11px;color:var(--gold2);text-align:center;overflow-wrap:anywhere;';
+  const remove=document.createElement('button');remove.type='button';remove.textContent='× Retirer';remove.title=t('Retirer cette photo','Rimuovi questa foto');remove.setAttribute('aria-label',remove.title);remove.style.cssText='display:block!important;position:static!important;width:100%!important;min-width:0!important;padding:5px 3px!important;margin:0!important;border:1px solid #ff7777!important;border-radius:4px!important;background:#a71919!important;color:#fff!important;font-size:12px!important;font-weight:700!important;line-height:18px!important;cursor:pointer!important;visibility:visible!important;opacity:1!important;';
+  remove.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();onRemove()});
+  card.append(img,caption,remove);box.appendChild(card);
  }
- editingPhotos.forEach((src,i)=>addThumb(src,t('Conservée','Conservata')+' '+(i+1),()=>{editingPhotos.splice(i,1);updatePhotoPreview()}));
+ editingPhotos.forEach((photo,i)=>{const src=photoPreviewSource(photo);addThumb(src,t('Conservée','Conservata')+' '+(i+1),()=>{editingPhotos.splice(i,1);updatePhotoPreview()})});
  files.forEach((f,i)=>{const url=URL.createObjectURL(f);previewUrls.push(url);addThumb(url,t('Nouvelle','Nuova')+' '+(i+1),()=>{selectedPhotoFiles.splice(i,1);const dt=new DataTransfer();selectedPhotoFiles.forEach(file=>dt.items.add(file));input.files=dt.files;updatePhotoPreview()})});
 }
 function resetForm(){$('vehicleForm').reset();selectedPhotoFiles=[];editingPhotos=[];$('vPhotos').value='';$('editId').value='';$('formTitle').textContent=t('Ajouter un véhicule',"Aggiungi un'auto");updatePhotoPreview()}
-function editVehicle(id){const v=vehicles.find(x=>x.id===id);if(!v)return;selectedPhotoFiles=[];editingPhotos=[...(v.photos||[])];$('vPhotos').value='';$('editId').value=v.id;$('vName').value=v.name;$('vPrice').value=v.price;$('vYear').value=v.year;$('vKm').value=v.km;$('vPower').value=v.power||'';$('vFuel').value=v.fuel;$('vGear').value=v.gear;$('vDesc').value=v.desc;$('formTitle').textContent=t('Modifier le véhicule','Modifica auto');updatePhotoPreview();$('vehicleForm').scrollIntoView({behavior:'smooth'})}
+function editVehicle(id){const v=vehicles.find(x=>x.id===id);if(!v)return;selectedPhotoFiles=[];editingPhotos=[...(v.photos||[])].map(photo=>photoPreviewSource(photo)).filter(Boolean);$('vPhotos').value='';$('editId').value=v.id;$('vName').value=v.name;$('vPrice').value=v.price;$('vYear').value=v.year;$('vKm').value=v.km;$('vPower').value=v.power||'';$('vFuel').value=v.fuel;$('vGear').value=v.gear;$('vDesc').value=v.desc;$('formTitle').textContent=t('Modifier le véhicule','Modifica auto');updatePhotoPreview();$('vehicleForm').scrollIntoView({behavior:'smooth'})}
 $('vPhotos').addEventListener('change',()=>{const input=$('vPhotos'),remaining=Math.max(0,10-editingPhotos.length),newFiles=[...input.files],combined=[...selectedPhotoFiles,...newFiles];if(combined.length>remaining){alert(t(`Il reste seulement ${remaining} emplacement(s) photo. Ta sélection précédente est conservée.`,`Restano solo ${remaining} posti foto. La selezione precedente è conservata.`));const dt=new DataTransfer();selectedPhotoFiles.forEach(f=>dt.items.add(f));input.files=dt.files;updatePhotoPreview();return}selectedPhotoFiles=combined;const dt=new DataTransfer();selectedPhotoFiles.forEach(f=>dt.items.add(f));input.files=dt.files;updatePhotoPreview()});
 let passwordRecoveryMode=false;
 function showPasswordRecovery(){passwordRecoveryMode=true;$('adminLogin').style.display='none';$('adminWorkspace').style.display='none';$('passwordRecovery').style.display='block';$('recoveryMessage').textContent='';}
